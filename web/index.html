@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>创作过程见证台 · edel-03-witness</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header class="sitebar"><div class="wrap flex">
+    <div class="brand">
+      <svg width="31" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <path d="m2 9 14-7 14 7-14 7z" fill="#1f2328"/>
+        <path d="m2 13 14 7 14-7v4l-14 7-14-7z" fill="#0969da"/>
+        <path d="m2 21 14 7 14-7v4l-14 7-14-7z" fill="#1f2328"/>
+      </svg>
+      <b>Edel Lab</b><span class="slash">/</span><span class="project">edel-03-witness</span><span class="version">v0.1</span>
+    </div>
+    <div class="tools">
+      <span class="offline"><i></i>本地离线</span>
+      <button class="bare" data-open="about" data-icon="book">协议说明</button>
+    </div>
+  </div></header>
+  <main class="wrap">
+    <div class="heading flex">
+      <div><h1>创作过程见证台</h1>
+      <p>记录编辑轨迹，签发并核验创作过程凭证。</p></div>
+      <div class="actions">
+        <button id="import" data-icon="upload">导入验真</button>
+        <button class="primary" id="export" data-icon="download" disabled>导出凭证</button>
+      </div>
+    </div>
+
+    <nav aria-label="选择写作模式或回放场景">
+      <button id="live" data-icon="pen">自由写作</button>
+      <span class="separator"></span><span class="theatre">对抗剧场</span>
+      <div id="scenes">
+        <button data-scene="human" data-icon="keyboard">人类增量写作</button>
+        <button data-scene="paste" data-icon="paste">整段粘贴</button>
+        <button data-scene="tamper" data-icon="tamper">事后篡改</button>
+        <button data-scene="robot" data-icon="bot">匀速机器人</button>
+      </div>
+    </nav>
+
+    <section class="workspace">
+      <article class="card left">
+        <div class="cardbar flex">
+          <div class="group"><h2 data-icon="file">写作区</h2><span class="tag" id="mode">示例回放</span></div>
+          <div class="group">
+            <button class="bare" id="new" data-icon="plus" hidden>新建</button>
+            <button class="bare" id="save" data-icon="download">下载正文</button>
+          </div>
+        </div>
+        <div class="sheet">
+          <textarea id="editor" readonly autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off" aria-label="正文" placeholder="在这里开始写作。键入、回删、粘贴和光标移动都会生成检查点。"></textarea>
+          <div class="sheetmeta flex"><span id="charcount">0 字符</span><span id="sheetnote"></span></div>
+        </div>
+        <dl class="metrics">
+          <div><dt>检查点</dt><dd id="count">0</dd></div>
+          <div><dt>创作时长</dt><dd id="elapsed">0.0 s</dd></div>
+          <div><dt>回删字符</dt><dd id="deleted">0</dd></div>
+          <div><dt>粘贴占比</dt><dd id="percent">0%</dd></div>
+        </dl>
+        <div class="ledger">
+          <div class="flex"><h3 data-icon="link">增量哈希链</h3><span class="smallmono" id="chainmeta">SHA-256</span></div>
+          <div id="chain" aria-label="最新哈希链节点"></div>
+        </div>
+      </article>
+
+      <article class="card monitor">
+        <div class="cardbar flex">
+          <h2 data-icon="shield">独立验真台</h2>
+          <button id="detail" class="bare" data-icon="code" disabled>凭证详情</button>
+        </div>
+        <div class="verdict" id="result" aria-live="polite">
+          <span id="verdicticon"></span>
+          <div><h2 id="verdict">正在准备记录</h2><strong id="code">PENDING</strong></div>
+        </div>
+        <div class="chart">
+          <div class="flex"><h3 data-icon="pulse">编辑动力学</h3>
+          <div class="legend"><span>键入</span><span>回删</span><span>粘贴</span></div></div>
+          <canvas id="plot" aria-label="按时间绘制输入强度，事件间隔越短，竖线越高"></canvas>
+          <div class="axis" id="axis"></div>
+        </div>
+        <div id="checks">
+          <div><span data-icon="hash">正文哈希</span><span id="body"></span></div>
+          <div><span data-icon="link">增量哈希链</span><span id="chaincheck"></span></div>
+          <div><span data-icon="key">Ed25519 签名</span><span id="signature"></span></div>
+        </div>
+      </article>
+    </section>
+    <footer class="flex">
+      <button class="bare" id="anchor" data-icon="radio"><span id="anchorlabel">SIMULATED_BEACON</span><span id="anchorinfo">本地模拟信标</span></button>
+      <span data-icon="lock">仅在本机处理，凭证不含正文及已删草稿</span>
+    </footer>
+  </main>
+
+  <dialog id="about">
+    <form method="dialog"><h2>过程凭证能证明什么</h2><button class="bare" aria-label="关闭" data-icon="x"></button></form>
+    <p>验真台独立重算 SHA-256 哈希链、复核 Ed25519 签名，并逐字节比对所提供的正文。任一必要检查失败都会拦截。</p>
+    <p>键入、回删、粘贴和光标跳转构成过程记录。蓝色脉冲表示键入，间隔越短，脉冲越高。粘贴占比只计最终保留的字符。</p>
+    <p>剧场使用预设事件和加速时钟，凭证标记为 REPLAY。行为分类无法认证作者身份，擅长模仿的人机脚本也能产生自然节奏。</p>
+    <p>模拟信标不提供可信时间。外部信标需独立核对。单凭签名无法证明文字在某时已存在。</p>
+    <a href="/spec" target="_blank" rel="noopener">查看完整协议 v0.1 ↗</a>
+  </dialog>
+  <dialog id="importer">
+    <form method="dialog"><h2>导入验真</h2><button class="bare" aria-label="关闭" data-icon="x"></button></form>
+    <p>选择过程凭证和对应的 UTF-8 正文。换行与不可见字符也会参与比对。</p>
+    <label>凭证文件<input type="file" id="proofFile" accept=".json"></label>
+    <label>正文文件<input type="file" id="textFile" accept=".txt,.md,text/plain"></label>
+    <label>或粘贴待验正文<textarea rows="4" id="manual" spellcheck="false" placeholder="也可以在这里改一个字，测试验真拦截"></textarea></label>
+    <details><summary>核对独立取得的公钥或信标值</summary>
+      <label>签名公钥<input id="pubpin" placeholder="64 位十六进制，可选"></label>
+      <label>外部信标值<input id="beaconpin" placeholder="64 位十六进制，可选"></label>
+    </details>
+    <p id="importerror" class="error" role="alert"></p>
+    <button class="primary wide" id="verify" data-icon="shield">开始验真</button>
+  </dialog>
+  <dialog id="details">
+    <form method="dialog"><h2>凭证详情</h2><button class="bare" aria-label="关闭" data-icon="x"></button></form>
+    <p id="reason"></p>
+    <dl id="fields"></dl>
+    <p>凭证内的公钥不能单独证明签名者身份。外部信标只绑定所填值，不提供可信授时。</p>
+    <button class="wide" id="recheck" data-icon="shield">用这份凭证核验其他正文</button>
+  </dialog>
+  <dialog id="settings">
+    <form method="dialog"><h2>新建写作记录</h2><button class="bare" aria-label="关闭" data-icon="x"></button></form>
+    <p>信标从首个节点起绑定。外部值需自行取得，本机不联网核查，也不出具时间公证。</p>
+    <label>时间信标<select id="kind"><option value="SIMULATED_BEACON">SIMULATED_BEACON · 本地模拟</option><option value="DRAND_RANDOMNESS">drand · 随机信标</option><option value="BITCOIN_BLOCK_HASH">Bitcoin · 区块哈希</option></select></label>
+    <div id="external" hidden><label>轮次或区块高度<input id="reference" placeholder="十进制数字"></label><label>公开信标值<input id="beaconvalue" placeholder="64 位十六进制"></label></div>
+    <p id="warning"></p>
+    <p class="error" id="settingserror" role="alert"></p>
+    <button id="create" class="primary wide">新建并开始写作</button>
+  </dialog>
+  <div role="status" id="toast" hidden></div>
+</body>
+</html>
